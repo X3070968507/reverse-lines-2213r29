@@ -23,11 +23,13 @@ function reverseLines(data) {
   }
   // Where each line starts. A start is recorded after every newline that is
   // not the file's last byte, so a trailing newline adds no phantom line.
+  // Buffer.indexOf scans in native code, which keeps a 1,000,000-line file
+  // well inside its time limit where a per-byte JavaScript loop would not.
   const starts = [0];
-  for (let i = 0; i < data.length - 1; i++) {
-    if (data[i] === LF) {
-      starts.push(i + 1);
-    }
+  let at = data.indexOf(LF);
+  while (at !== -1 && at < data.length - 1) {
+    starts.push(at + 1);
+    at = data.indexOf(LF, at + 1);
   }
   const endsWithLf = data[data.length - 1] === LF;
   const out = Buffer.alloc(data.length + (endsWithLf ? 0 : 1));
