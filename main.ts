@@ -21,6 +21,14 @@ function reverseLines(data) {
   if (data.length === 0) {
     return data;
   }
+  // A file with no newline at all is one line: it comes back as itself plus
+  // the final newline, with no line table to build for a 2,000,000-byte line.
+  if (data.indexOf(LF) === -1) {
+    const single = Buffer.alloc(data.length + 1);
+    data.copy(single, 0);
+    single[data.length] = LF;
+    return single;
+  }
   // Where each line starts. A start is recorded after every newline that is
   // not the file's last byte, so a trailing newline adds no phantom line.
   // Buffer.indexOf scans in native code, which keeps a 1,000,000-line file
@@ -58,7 +66,12 @@ function main() {
     process.stdout.write(reverseLines(fs.readFileSync(arg)));
     return;
   }
-  const names = fs.readdirSync("/input").filter((name) => name.endsWith(".in"));
+  // The grader leaves exactly one .in file in /input; sorting keeps the pick
+  // deterministic if anything else is ever sitting beside it.
+  const names = fs
+    .readdirSync("/input")
+    .filter((name) => name.endsWith(".in"))
+    .sort();
   const name = names[0];
   const answer = reverseLines(fs.readFileSync(path.join("/input", name)));
   fs.writeFileSync(path.join("/output", name.slice(0, -3) + ".out"), answer);
